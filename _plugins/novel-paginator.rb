@@ -12,6 +12,10 @@
 # (the book's printed page numbers, e.g. `　　　　１`). Each such marker
 # line starts a new part; the marker line itself is dropped.
 #
+# With `novel_split_by: chapter` in the front matter, parts are instead split
+# on standalone chapter headings (e.g. `第　二　章`), and the standalone
+# digit lines are treated as page numbers and dropped.
+#
 # Result:
 #   * The original post still keeps its URL but its content is replaced by a
 #     table of contents listing every part.
@@ -26,6 +30,7 @@ module Jekyll
     priority :low
 
     MARKER = /^[[:space:]]*[０-９]+[[:space:]]*$/
+    CHAPTER = /^[[:space:]]*第[[:space:]　]*[一二三四五六七八九十百零〇0-9０-９[:space:]　]+章[[:space:]]*$/
 
     KANJI = %w[
       一 二 三 四 五 六 七 八 九 十 十一 十二 十三 十四 十五 十六 十七 十八 十九
@@ -42,7 +47,11 @@ module Jekyll
     private
 
     def build(site, doc)
-      parts = split_parts(doc.content)
+      parts = if doc.data["novel_split_by"] == "chapter"
+                split_chapters(doc.content)
+              else
+                split_parts(doc.content)
+              end
       return if parts.empty?
 
       total = parts.length
@@ -90,6 +99,25 @@ module Jekyll
         if MARKER.match?(line)
           parts << buffer.join unless buffer.join.strip.empty?
           buffer = []
+        else
+          buffer << line
+        end
+      end
+      parts << buffer.join unless buffer.join.strip.empty?
+      parts
+    end
+
+    # Splits body lines around standalone chapter heading lines, dropping page
+    # number markers. Content before the first heading becomes chapter one.
+    def split_chapters(content)
+      parts = []
+      buffer = []
+      content.each_line do |line|
+        if CHAPTER.match?(line)
+          parts << buffer.join unless buffer.join.strip.empty?
+          buffer = []
+        elsif MARKER.match?(line)
+          next
         else
           buffer << line
         end
