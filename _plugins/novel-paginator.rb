@@ -32,9 +32,25 @@ module Jekyll
     MARKER = /^[[:space:]]*[０-９]+[[:space:]]*$/
     CHAPTER = /^[[:space:]]*第[[:space:]　]*[一二三四五六七八九十百零〇0-9０-９[:space:]　]+章[[:space:]]*$/
 
-    KANJI = %w[
-      一 二 三 四 五 六 七 八 九 十 十一 十二 十三 十四 十五 十六 十七 十八 十九
-    ].freeze
+    KANJI_DIGITS = %w[〇 一 二 三 四 五 六 七 八 九].freeze
+
+    def kanji_number(n)
+      return n.to_s if n <= 0
+      if n < 10
+        KANJI_DIGITS[n]
+      elsif n < 100
+        tens, ones = n.divmod(10)
+        "#{tens == 1 ? '' : KANJI_DIGITS[tens]}十#{ones.zero? ? '' : KANJI_DIGITS[ones]}"
+      elsif n < 1000
+        hundreds, rest = n.divmod(100)
+        "#{hundreds == 1 ? '' : KANJI_DIGITS[hundreds]}百#{rest.zero? ? '' : kanji_number(rest)}"
+      elsif n < 10_000
+        thousands, rest = n.divmod(1000)
+        "#{thousands == 1 ? '' : KANJI_DIGITS[thousands]}千#{rest.zero? ? '' : kanji_number(rest)}"
+      else
+        n.to_s
+      end
+    end
 
     def generate(site)
       site.posts.docs.each do |doc|
@@ -57,7 +73,7 @@ module Jekyll
       total = parts.length
       base = (doc.data["novel_path"] || "novel/#{doc.data['slug']}").delete_prefix("/").delete_suffix("/")
       toc_url = doc.url
-      doc.data["description"] = "#{doc.data['title']} — 全#{KANJI[total - 1]}話の目次"
+      doc.data["description"] = "#{doc.data['title']} — 全#{kanji_number(total)}話の目次"
 
       parts.each_with_index do |text, index|
         part = index + 1
@@ -71,8 +87,8 @@ module Jekyll
           site, site.source, dir, "index.html",
           {
             "layout" => "post",
-            "title" => "#{doc.data['title']}（第#{KANJI[part - 1]}話）",
-            "description" => "#{doc.data['title']} 第#{KANJI[part - 1]}話（全#{KANJI[total - 1]}話）",
+            "title" => "#{doc.data['title']}（第#{kanji_number(part)}話）",
+            "description" => "#{doc.data['title']} 第#{kanji_number(part)}話（全#{kanji_number(total)}話）",
             "novel_part" => part,
             "novel_total" => total,
             "permalink" => url,
@@ -128,12 +144,12 @@ module Jekyll
 
     def navigation_markdown(part, total, base, toc_url)
       prev_link = if part > 1
-                    "[← 第#{KANJI[part - 2]}話](/#{base}/#{part - 1}/)"
+                    "[← 第#{kanji_number(part - 1)}話](/#{base}/#{part - 1}/)"
                   else
                     "[目次](#{toc_url})"
                   end
       next_link = if part < total
-                    "[第#{KANJI[part]}話 →](/#{base}/#{part + 1}/)"
+                    "[第#{kanji_number(part + 1)}話 →](/#{base}/#{part + 1}/)"
                   else
                     "[目次](#{toc_url})"
                   end
@@ -142,10 +158,10 @@ module Jekyll
     end
 
     def toc_content(total, base)
-      lines = ["## 目次", "", "この物語は全#{KANJI[total - 1]}話に分けて掲載しています。", ""]
+      lines = ["## 目次", "", "この物語は全#{kanji_number(total)}話に分けて掲載しています。", ""]
       total.times do |i|
         part = i + 1
-        lines << "#{part}. [#{KANJI[i]}話](/#{base}/#{part}/)"
+        lines << "#{part}. [#{kanji_number(part)}話](/#{base}/#{part}/)"
       end
       lines.join("\n")
     end
