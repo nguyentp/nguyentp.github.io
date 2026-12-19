@@ -143,18 +143,12 @@ module Jekyll
     end
 
     def navigation_markdown(part, total, base, toc_url)
-      prev_link = if part > 1
-                    "[← 第#{kanji_number(part - 1)}話](/#{base}/#{part - 1}/)"
-                  else
-                    "[目次](#{toc_url})"
-                  end
-      next_link = if part < total
-                    "[第#{kanji_number(part + 1)}話 →](/#{base}/#{part + 1}/)"
-                  else
-                    "[目次](#{toc_url})"
-                  end
+      links = []
+      links << "[← 第#{kanji_number(part - 1)}話](/#{base}/#{part - 1}/)" if part > 1
+      links << "[TOC](#{toc_url})"
+      links << "[第#{kanji_number(part + 1)}話 →](/#{base}/#{part + 1}/)" if part < total
 
-      "> #{prev_link}　｜　#{next_link}"
+      "> #{links.join('　｜　')}"
     end
 
     def toc_content(total, base)
